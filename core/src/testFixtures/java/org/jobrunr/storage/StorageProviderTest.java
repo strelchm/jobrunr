@@ -75,6 +75,7 @@ import static org.jobrunr.storage.BackgroundJobServerStatusTestBuilder.aBackgrou
 import static org.jobrunr.storage.BackgroundJobServerStatusTestBuilder.aDefaultBackgroundJobServerStatus;
 import static org.jobrunr.utils.SleepUtils.sleep;
 import static org.jobrunr.utils.streams.StreamUtils.batchCollector;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -921,6 +922,34 @@ public abstract class StorageProviderTest {
         assertThat(jobStats.getBackgroundJobServers()).isEqualTo(1);
     }
 
+
+    @Test
+    void testGetLongestRunningBackgroundJobServerIdWithSameFirstHeartbeat() {
+        final Instant sameFirstHeartbeat = now();
+        final BackgroundJobServerStatus serverStatus1 = aDefaultBackgroundJobServerStatus()
+                .withName("server-A")
+                .withFirstHeartbeat(sameFirstHeartbeat)
+                .withLastHeartbeat(sameFirstHeartbeat)
+                .withRunning(true)
+                .build();
+        final BackgroundJobServerStatus serverStatus2 = aDefaultBackgroundJobServerStatus()
+                .withName("server-B")
+                .withFirstHeartbeat(sameFirstHeartbeat)
+                .withLastHeartbeat(sameFirstHeartbeat)
+                .withRunning(true)
+                .build();
+
+        storageProvider.announceBackgroundJobServer(serverStatus1);
+        storageProvider.announceBackgroundJobServer(serverStatus2);
+
+        final UUID firstCall = storageProvider.getLongestRunningBackgroundJobServerId();
+        final UUID secondCall = storageProvider.getLongestRunningBackgroundJobServerId();
+        final UUID thirdCall = storageProvider.getLongestRunningBackgroundJobServerId();
+
+        assertEquals(firstCall, secondCall);
+        assertEquals(secondCall, thirdCall);
+        assertEquals(secondCall, firstCall);
+    }
 
     @Test
     @Disabled
